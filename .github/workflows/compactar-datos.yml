@@ -9,17 +9,16 @@
 # otra tarea con el token automático, y si el archivo ya está compacto no se
 # guarda nada. También se puede correr a mano desde la pestaña Actions.
 #
-# En la misma pasada rehace la vista sin valorización (carpeta vista/): el
-# reporte en unidades, sin costos ni Parte 2, para áreas como Marketing.
-# Ver .github/scripts/vista-sin-valor.js. Corre también cuando cambia el
-# index.html, para que la vista quede igual a la página principal.
+# La vista sin valorización (stock de merchandising para Marketing) ya no se
+# arma acá: vive aparte, en TI-Camping44/stock-merchandising, para que su
+# enlace no lleve al reporte completo con costos.
 
-name: Compactar datos.js y armar la vista sin valorización
+name: Compactar datos.js
 
 on:
   push:
     branches: [main]
-    paths: [datos.js, index.html, LOGOC44.png, .github/scripts/vista-sin-valor.js]
+    paths: [datos.js]
   workflow_dispatch:
 
 permissions:
@@ -42,29 +41,25 @@ jobs:
       - name: Compactar
         run: node .github/scripts/compactar-datos.js datos.js
 
-      - name: Vista sin valorización
-        run: node .github/scripts/vista-sin-valor.js
-
       - name: Guardar si cambió
         run: |
-          git add datos.js vista
+          git add datos.js
           if git diff --cached --quiet; then
-            echo "datos.js ya estaba compacto y la vista ya estaba al día."
+            echo "datos.js ya estaba compacto."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Compactar datos.js y actualizar la vista sin valorización"
+          git commit -m "Compactar datos.js"
           # Si mientras tanto entró otra publicación, se reintenta sobre la última.
           for intento in 1 2 3; do
             if git push origin HEAD:main; then exit 0; fi
             git fetch origin main
             git reset --hard origin/main
             node .github/scripts/compactar-datos.js datos.js
-            node .github/scripts/vista-sin-valor.js
-            git add datos.js vista
+            git add datos.js
             if git diff --cached --quiet; then exit 0; fi
-            git commit -m "Compactar datos.js y actualizar la vista sin valorización"
+            git commit -m "Compactar datos.js"
           done
           echo "No se pudo guardar después de 3 intentos."
           exit 1
